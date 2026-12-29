@@ -495,13 +495,19 @@ function shareText() {
   var ot = overallTier(total);
   return 'Off the Top #' + (day + 1) + '\n' + line + '\n' + total + ' points \u00b7 ' + ot.name;
 }
-$('#shareBtn').addEventListener('click', function () {
-  var text = shareText();
-  var pre = $('#shareText');
-  pre.hidden = false;
-  pre.textContent = text;
-  if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () {}, function () {});
-  bumpStreak();
+  function linkedinShare() {
+  var total = state.scores.reduce(function (a, b) { return a + b; }, 0);
+  var ot = overallTier(total);
+  var url = 'https://louiseerinwyler.github.io/off-the-top/';
+  var text = 'Off the Top, Day ' + day + ' — ' + total + '/300, ' + ot.name +
+    ' tier. Can you beat it? ' + url;
+  if (navigator.clipboard) navigator.clipboard.writeText(text);
+  window.open('https://www.linkedin.com/sharing/share-offsite/?url=' +
+    encodeURIComponent(url), '_blank');
+}
+
+shareBtn.addEventListener('click', linkedinShare);
+
 });
 $('#revealBtn').addEventListener('click', function () {
   var lines = puzzle.questions.map(function (q, i) {
