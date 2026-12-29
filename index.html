@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Off the Top — a daily rare-answer game</title>
-<meta name="description" content="One prompt a day. Give the rarest correct answer you can. New game at midnight.">
+<meta name="description" content="One prompt a day. Give the rarest correct answer you can. See how you rank against everyone playing today.">
+<meta property="og:title" content="Off the Top — a daily rare-answer game">
+<meta property="og:description" content="One prompt a day. Give the rarest correct answer you can. Play free in your browser.">
+<meta property="og:type" content="website">
 <style>
 :root{--bg:#f6f4ef;--card:#fffdf8;--ink:#1d1b17;--muted:#6b665c;--line:#ddd7c8;--navy:#1f3a5f;--gold:#c9922b;--green:#2c7a4d;--red:#b8352a}
 *{box-sizing:border-box}
@@ -31,6 +34,16 @@ button.ghost{background:transparent;color:var(--navy);border:1.5px solid var(--n
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .share{background:var(--gold);color:#1d1b17}
 pre#shareText{white-space:pre-wrap;background:#fff;border:1px dashed var(--line);border-radius:4px;padding:10px 12px;font:15px/1.45 ui-monospace,Consolas,monospace;margin:12px 0 0}
+.rank{font:700 1.35rem/1.3 "Arial Narrow",Arial,sans-serif;color:var(--navy);margin:16px 0 4px}
+.rank span{color:var(--gold)}
+.chart{display:block;width:100%;height:auto;margin:8px 0 2px}
+.chart .axis{stroke:#9c978a;stroke-width:1}
+.chart .grid{stroke:#e6e1d4;stroke-width:1}
+.chart .bar{fill:#c9d3e0}
+.chart .curve{fill:none;stroke:var(--navy);stroke-width:2.5;stroke-linejoin:round}
+.chart .you{fill:var(--gold);stroke:#1d1b17;stroke-width:1.5}
+.chart .youtxt{font:700 13px "Arial Narrow",Arial,sans-serif;fill:var(--ink)}
+.chart .lbl{font:12px "Arial Narrow",Arial,sans-serif;fill:var(--muted)}
 footer{max-width:680px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:14px}
 a{color:var(--navy)}
 </style>
@@ -41,27 +54,26 @@ a{color:var(--navy)}
   <p>One prompt a day. Give the rarest correct answer you can.</p>
 </header>
 <main>
-  <div class="card" id="game"></div>
+  <div id="game"></div>
   <div class="card" id="summary" hidden>
     <div class="score" id="total"></div>
     <p class="tier" id="streak"></p>
+    <div class="rank" id="rank"></div>
+    <svg class="chart" id="chart" viewBox="0 0 620 220" role="img" aria-label="How your score compares with other players"></svg>
+    <p class="tier" id="chartNote"></p>
     <div class="bar">
       <button class="share" id="shareBtn" type="button">Copy result</button>
       <button class="ghost" id="revealBtn" type="button">Show all answers</button>
     </div>
     <pre id="shareText" hidden></pre>
   </div>
-  <p id="howto" class="tier">You get three guesses per question. Rare answers score more: 100 for fewer than 1% of players, 80, 60, 40, 20 for the obvious ones. New game at midnight, same for everyone.</p>
+  <p id="howto" class="tier">You get three guesses per question. Rare answers score more: 100 for fewer than 1% of players, then 80, 60, 40 and 20 for the obvious ones. New game at midnight, same for everyone.</p>
 </main>
-<footer>Off the Top · a demo build · answers are a fixed list, no account, no server.</footer>
+<footer>Off the Top · a demo build · answers are a fixed list, no account.</footer>
 <script>
 (function () {
 'use strict';
 
-/* ---------- Puzzle data ----------
-   Add a new object per day. Each question needs an id, text, and answers map.
-   Points: 100 = rare, 80 = uncommon, 60 = less common, 40 = common, 20 = obvious.
-   The game picks the puzzle by day number, so day 1 = the first object below. */
 var PUZZLES = [
   {
     id: 1,
@@ -118,44 +130,34 @@ var PUZZLES = [
   }
 ];
 
-/* ---------- Helpers ---------- */
 function $(s, c) { return (c || document).querySelector(s); }
 function $$(s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); }
-
 function norm(s) {
   return String(s).toLowerCase().trim()
     .replace(/[^a-z0-9\s'-]/g, '')
     .replace(/^the\s+/, '')
     .replace(/\s+/g, ' ');
 }
-
-/* Day number since 2026-01-01 (local midnight) */
 function dayNumber() {
   var now = new Date();
   var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   var start = Date.UTC(2026, 0, 1);
   return Math.floor((today - start) / 86400000);
 }
-
-function puzzleFor(day) {
-  return PUZZLES[((day % PUZZLES.length) + PUZZLES.length) % PUZZLES.length];
-}
-
-/* Points -> emoji for the share grid */
+function puzzleFor(day) { return PUZZLES[((day % PUZZLES.length) + PUZZLES.length) % PUZZLES.length]; }
 function emoji(points) {
-  if (points >= 100) return '\uD83D\uDFE9';   /* green */
-  if (points >= 80) return '\uD83D\uDFE8';    /* yellow */
-  if (points >= 60) return '\uD83D\uDFE7';    /* orange */
-  if (points >= 40) return '\uD83D\uDFE5';    /* red */
-  if (points >= 20) return '\u2B1C';          /* white */
-  return '\u2B1B';                            /* black: missed */
+  if (points >= 100) return '\uD83D\uDFE9';
+  if (points >= 80) return '\uD83D\uDFE8';
+  if (points >= 60) return '\uD83D\uDFE7';
+  if (points >= 40) return '\uD83D\uDFE5';
+  if (points >= 20) return '\u2B1C';
+  return '\u2B1B';
 }
 
-/* ---------- Game state ---------- */
 var day = dayNumber();
 var puzzle = puzzleFor(day);
 var KEY = 'offthetop-' + day;
-var state = { guesses: [], done: [], scores: [] };
+var state = { guesses: [], done: [], scores: [], submitted: false };
 for (var i = 0; i < puzzle.questions.length; i++) {
   state.guesses.push([]); state.done.push(false); state.scores.push(0);
 }
@@ -163,24 +165,18 @@ try {
   var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (saved && saved.guesses && saved.guesses.length === state.guesses.length) state = saved;
 } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
-}
-
-/* ---------- Render ---------- */
 var game = $('#game');
 function render() {
   game.innerHTML = '';
   puzzle.questions.forEach(function (q, qi) {
     var card = document.createElement('div');
     card.className = 'card';
-
     var h = document.createElement('p');
     h.className = 'q';
     h.textContent = (qi + 1) + '. ' + q.q;
     card.appendChild(h);
-
     var sub = document.createElement('p');
     sub.className = 'tier';
     sub.textContent = state.done[qi] ? 'Scored ' + state.scores[qi] + ' points' : 'Three guesses';
@@ -188,34 +184,26 @@ function render() {
 
     var form = document.createElement('form');
     var input = document.createElement('input');
-    input.type = 'text';
-    input.placeholder = 'Your answer';
-    input.autocomplete = 'off';
+    input.type = 'text'; input.placeholder = 'Your answer'; input.autocomplete = 'off';
     input.setAttribute('aria-label', 'Answer for question ' + (qi + 1));
     input.disabled = state.done[qi];
     var btn = document.createElement('button');
-    btn.type = 'submit';
-    btn.textContent = 'Guess';
-    btn.disabled = state.done[qi];
+    btn.type = 'submit'; btn.textContent = 'Guess'; btn.disabled = state.done[qi];
     form.appendChild(input); form.appendChild(btn);
     card.appendChild(form);
 
     var msg = document.createElement('p');
     msg.className = 'msg';
     card.appendChild(msg);
-
     var dots = document.createElement('p');
     dots.className = 'dots';
-    dots.textContent = state.guesses[qi].map(function (g) {
-      return g.points ? '\u2713' : '\u2717';
-    }).join(' ');
+    dots.textContent = state.guesses[qi].map(function (g) { return g.points ? '\u2713' : '\u2717'; }).join(' ');
     card.appendChild(dots);
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (state.done[qi]) return;
-      var raw = input.value;
-      var key = norm(raw);
+      var raw = input.value, key = norm(raw);
       if (!key) { input.focus(); return; }
       if (state.guesses[qi].some(function (g) { return g.key === key; })) {
         msg.className = 'msg info'; msg.textContent = 'You already guessed that.';
@@ -225,14 +213,11 @@ function render() {
       state.guesses[qi].push({ key: key, raw: raw, points: points });
       input.value = '';
       if (points) {
-        state.done[qi] = true;
-        state.scores[qi] = points;
+        state.done[qi] = true; state.scores[qi] = points;
         msg.className = 'msg ok';
-        msg.textContent = points >= 80 ? 'On the list, and rare: ' + points + ' points.'
-          : 'On the list: ' + points + ' points.';
+        msg.textContent = points >= 80 ? 'On the list, and rare: ' + points + ' points.' : 'On the list: ' + points + ' points.';
       } else if (state.guesses[qi].length >= 3) {
-        state.done[qi] = true;
-        state.scores[qi] = 0;
+        state.done[qi] = true; state.scores[qi] = 0;
         msg.className = 'msg bad';
         msg.textContent = 'Out of guesses. The list was not in your favour.';
       } else {
@@ -261,14 +246,14 @@ function render() {
     summary.hidden = false;
     var total = state.scores.reduce(function (a, b) { return a + b; }, 0);
     $('#total').textContent = total + ' points';
-    var streak = getStreak();
-    $('#streak').textContent = 'Day ' + (day + 1) + ' · streak ' + streak;
+    $('#streak').textContent = 'Day ' + (day + 1) + ' \u00b7 streak ' + getStreak();
+    if (!state.submitted) { state.submitted = true; save(); submitScore(total); }
+    drawRank(total);
   } else {
     summary.hidden = true;
   }
 }
 
-/* ---------- Streak ---------- */
 function getStreak() {
   try {
     var s = JSON.parse(localStorage.getItem('offthetop-streak') || '{"last":null,"n":0}');
@@ -287,15 +272,115 @@ function bumpStreak() {
   } catch (e) {}
 }
 
-/* ---------- Share ---------- */
-function shareText() {
-  var total = state.scores.reduce(function (a, b) { return a + b; }, 0);
-  var line = puzzle.questions.map(function (q, i) {
-    return state.done[i] ? emoji(state.scores[i]) : '\u2B1B';
-  }).join('');
-  return 'Off the Top #' + (day + 1) + '\n' + line + '\n' + total + ' points';
+/* ---------- Shared score counter (10 buckets of 30 points) ----------
+   Uses counterapi.dev, a free no-key counter. If it is unreachable the chart
+   falls back to a built-in baseline distribution and says so. */
+var BUCKETS = 10;
+var BASELINE = [6, 12, 20, 28, 30, 24, 16, 10, 6, 3];
+var NS = 'louise-off-the-top';
+function bucketOf(score) { return Math.min(BUCKETS - 1, Math.floor(score / 30)); }
+function counterUrl(b, up) {
+  return 'https://api.counterapi.dev/v1/' + NS + '/d' + day + 'b' + b + (up ? '/up' : '');
+}
+function getCount(b) {
+  return fetch(counterUrl(b, false)).then(function (r) { return r.json(); }).then(function (j) {
+    return Number(j.value || j.count || 0);
+  });
+}
+function submitScore(score) {
+  fetch(counterUrl(bucketOf(score), true)).catch(function () {});
+}
+var distCache = null;
+function getDist() {
+  if (distCache) return Promise.resolve(distCache);
+  var jobs = [];
+  for (var b = 0; b < BUCKETS; b++) jobs.push(getCount(b).catch(function () { return 0; }));
+  return Promise.all(jobs).then(function (arr) {
+    var n = arr.reduce(function (a, c) { return a + c; }, 0);
+    if (n >= 5) { distCache = { counts: arr, real: true }; }
+    else { distCache = { counts: BASELINE.slice(), real: false }; }
+    return distCache;
+  }).catch(function () {
+    distCache = { counts: BASELINE.slice(), real: false };
+    return distCache;
+  });
 }
 
+/* Percentile: share of players whose total is below yours.
+   Players in the same 30-point bucket count as half below, half above. */
+function percentileOf(score, counts) {
+  var b = bucketOf(score), below = 0, total = 0;
+  for (var i = 0; i < counts.length; i++) {
+    total += counts[i];
+    if (i < b) below += counts[i];
+    else if (i === b) below += counts[i] * 0.5;
+  }
+  if (!total) return 50;
+  return Math.max(1, Math.min(99, Math.round(100 * below / total)));
+}
+
+function drawRank(total) {
+  getDist().then(function (d) {
+    var pct = percentileOf(total, d.counts);
+    $('#rank').innerHTML = 'You did better than <span>' + pct + '%</span> of players today.';
+    $('#chartNote').textContent = d.real
+      ? 'Curve: share of today\u2019s players below each score. Sample: ' + d.counts.reduce(function (a, c) { return a + c; }, 0) + ' players.'
+      : 'Curve: a baseline estimate (the live counter is not reachable from here), not today\u2019s real players.';
+    drawChart(total, d.counts);
+  });
+}
+
+function drawChart(total, counts) {
+  var svg = $('#chart');
+  var W = 620, H = 220, L = 46, R = 14, T = 14, B = 34;
+  var iw = W - L - R, ih = H - T - B;
+  var total_n = counts.reduce(function (a, c) { return a + c; }, 0) || 1;
+  var cum = 0, pts = [], maxCount = Math.max.apply(null, counts);
+  var out = '';
+  /* gridlines at 25/50/75/100% */
+  [25, 50, 75, 100].forEach(function (p) {
+    var y = T + ih - ih * p / 100;
+    out += '<line class="grid" x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '"/>';
+    out += '<text class="lbl" x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + p + '%</text>';
+  });
+  /* bars: distribution of scores */
+  var bw = iw / BUCKETS;
+  counts.forEach(function (c, b) {
+    var h = ih * 0.9 * (c / maxCount);
+    var x = L + b * bw + bw * 0.18;
+    out += '<rect class="bar" x="' + x.toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + h.toFixed(1) + '"/>';
+  });
+  /* cumulative percentile curve */
+  counts.forEach(function (c, b) {
+    cum += c;
+    var x = L + (b + 0.5) * bw;
+    var y = T + ih - ih * (cum / total_n);
+    pts.push(x.toFixed(1) + ',' + y.toFixed(1));
+  });
+  out += '<polyline class="curve" points="' + pts.join(' ') + '"/>';
+  /* axis and score ticks */
+  out += '<line class="axis" x1="' + L + '" y1="' + (T + ih) + '" x2="' + (W - R) + '" y2="' + (T + ih) + '"/>';
+  [0, 60, 120, 180, 240, 300].forEach(function (s) {
+    var x = L + iw * (s / 300);
+    out += '<text class="lbl" x="' + x.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">' + s + '</text>';
+  });
+  out += '<text class="lbl" x="' + (W / 2) + '" y="' + (H - 1) + '" text-anchor="middle">score</text>';
+  /* you marker */
+  var pct = percentileOf(total, counts);
+  var ux = L + iw * (total / 300);
+  var uy = T + ih - ih * (pct / 100);
+  out += '<line class="grid" x1="' + ux.toFixed(1) + '" y1="' + T + '" x2="' + ux.toFixed(1) + '" y2="' + (T + ih) + '" stroke-dasharray="3 3"/>';
+  out += '<circle class="you" cx="' + ux.toFixed(1) + '" cy="' + uy.toFixed(1) + '" r="6"/>';
+  var lx = Math.min(ux + 10, W - 150);
+  out += '<text class="youtxt" x="' + lx.toFixed(1) + '" y="' + Math.max(uy - 10, 16).toFixed(1) + '">You: ' + total + ' (' + pct + '%)</text>';
+  svg.innerHTML = out;
+}
+
+function shareText() {
+  var total = state.scores.reduce(function (a, b) { return a + b; }, 0);
+  var line = puzzle.questions.map(function (q, i) { return state.done[i] ? emoji(state.scores[i]) : '\u2B1B'; }).join('');
+  return 'Off the Top #' + (day + 1) + '\n' + line + '\n' + total + ' points';
+}
 $('#shareBtn').addEventListener('click', function () {
   var text = shareText();
   var pre = $('#shareText');
@@ -304,7 +389,6 @@ $('#shareBtn').addEventListener('click', function () {
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () {}, function () {});
   bumpStreak();
 });
-
 $('#revealBtn').addEventListener('click', function () {
   var lines = puzzle.questions.map(function (q, i) {
     var top = Object.keys(q.a).sort(function (x, y) { return q.a[y] - q.a[x]; }).slice(0, 6);
