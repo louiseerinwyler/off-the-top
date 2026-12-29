@@ -9,67 +9,137 @@
 <meta property="og:description" content="One prompt a day. Give the rarest correct answer you can. Play free in your browser.">
 <meta property="og:type" content="website">
 <style>
-:root{--bg:#f6f4ef;--card:#fffdf8;--ink:#1d1b17;--muted:#6b665c;--line:#ddd7c8;--navy:#1f3a5f;--gold:#c9922b;--green:#2c7a4d;--red:#b8352a}
+:root{
+  --paper:#f4f1ea; --card:#fffdf8; --ink:#1b1a17; --muted:#6c675c; --line:#d9d3c4;
+  --navy:#1f3a5f; --navy2:#14263f;
+  --t100:#2c7a4d; --t80:#c9922b; --t60:#c2622a; --t40:#a8352a; --t20:#8d8a80; --miss:#2a2a2a;
+  --gold:#c9922b;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Georgia,"Times New Roman",serif}
-header{background:var(--navy);color:#fff;padding:26px 16px 22px;text-align:center}
-header h1{font:800 2.4rem/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.01em;margin:0 0 6px}
-header p{margin:0;color:#c9d6e8;font-size:15px}
-main{max-width:680px;margin:0 auto;padding:22px 16px 60px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 18px 16px;margin:16px 0}
-.q{font:700 1.25rem/1.25 "Arial Narrow",Arial,sans-serif;color:var(--navy);margin:0 0 4px}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:17px/1.55 Georgia,"Times New Roman",serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+
+/* masthead: newspaper rule + game name */
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold)}
+header .wrap{padding:26px 18px 20px;text-align:center}
+.kicker{font:700 12px/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c9d6e8;margin:0 0 8px}
+header h1{font:800 3rem/0.95 "Arial Narrow",Arial,sans-serif;letter-spacing:-.01em;margin:0 0 8px}
+header p{margin:0;color:#dbe4f0;font-size:15px}
+
+main{padding:22px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px 18px 16px;margin:14px 0}
+
+/* question card */
+.qhead{display:flex;align-items:baseline;gap:10px;margin:0 0 2px}
+.qnum{font:800 15px/1 "Arial Narrow",Arial,sans-serif;color:var(--muted);flex:none}
+.q{font:700 1.35rem/1.2 "Arial Narrow",Arial,sans-serif;color:var(--navy);margin:0}
 .tier{font-size:14px;color:var(--muted);margin:0 0 10px}
-form{display:flex;gap:8px}
-input[type=text]{flex:1;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:4px;background:#fff}
+form{display:flex;gap:8px;margin-top:8px}
+input[type=text]{flex:1;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:3px;background:#fff}
 input[type=text]:focus{outline:2px solid var(--navy);border-color:var(--navy)}
-button{font:700 15px/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.03em;background:var(--navy);color:#fff;border:0;border-radius:4px;padding:11px 16px;cursor:pointer}
-button:disabled{opacity:.45;cursor:default}
+button{font:700 15px/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.03em;background:var(--navy);color:#fff;border:0;border-radius:3px;padding:11px 16px;cursor:pointer;transition:background .15s}
+button:hover{background:var(--navy2)}
+button:disabled{opacity:.4;cursor:default}
 button.ghost{background:transparent;color:var(--navy);border:1.5px solid var(--navy)}
+button.ghost:hover{background:rgba(31,58,95,.08)}
+button.gold{background:var(--gold);color:#1b1a17}
+button.gold:hover{background:#b58222}
 .msg{margin:10px 0 0;font-size:15px;min-height:1.4em}
-.msg.ok{color:var(--green);font-weight:700}
-.msg.bad{color:var(--red)}
+.msg.ok{font-weight:700}
+.msg.bad{color:var(--t40)}
 .msg.info{color:var(--muted)}
-.dots{letter-spacing:2px;color:var(--muted);font-size:14px;margin-top:8px}
-.score{font:800 1.6rem/1 "Arial Narrow",Arial,sans-serif;color:var(--navy)}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.share{background:var(--gold);color:#1d1b17}
-pre#shareText{white-space:pre-wrap;background:#fff;border:1px dashed var(--line);border-radius:4px;padding:10px 12px;font:15px/1.45 ui-monospace,Consolas,monospace;margin:12px 0 0}
-.rank{font:700 1.35rem/1.3 "Arial Narrow",Arial,sans-serif;color:var(--navy);margin:16px 0 4px}
+.dots{letter-spacing:2px;color:var(--muted);font-size:14px;margin-top:6px}
+
+/* tier chip */
+.chip{display:inline-block;font:700 12px/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;color:#fff;vertical-align:middle}
+.chip.t100{background:var(--t100)}
+.chip.t80{background:var(--t80);color:#1b1a17}
+.chip.t60{background:var(--t60)}
+.chip.t40{background:var(--t40)}
+.chip.t20{background:var(--t20)}
+.chip.miss{background:var(--miss)}
+
+/* recap */
+#summary{margin-top:22px}
+.recap-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px}
+.bigscore{font:800 4rem/0.9 "Arial Narrow",Arial,sans-serif;color:var(--navy);letter-spacing:-.02em}
+.bigscore small{font:700 18px/1 "Arial Narrow",Arial,sans-serif;color:var(--muted);letter-spacing:0}
+.bigtier{font:800 1.5rem/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:6px 0 0}
+.rank{font:700 1.3rem/1.3 "Arial Narrow",Arial,sans-serif;color:var(--navy);margin:16px 0 2px}
 .rank span{color:var(--gold)}
-.chart{display:block;width:100%;height:auto;margin:8px 0 2px}
+.chart{display:block;width:100%;height:auto;margin:6px 0 2px}
 .chart .axis{stroke:#9c978a;stroke-width:1}
 .chart .grid{stroke:#e6e1d4;stroke-width:1}
-.chart .bar{fill:#c9d3e0}
+.chart .bar{fill:#cfd7e2}
 .chart .curve{fill:none;stroke:var(--navy);stroke-width:2.5;stroke-linejoin:round}
-.chart .you{fill:var(--gold);stroke:#1d1b17;stroke-width:1.5}
+.chart .you{fill:var(--gold);stroke:#1b1a17;stroke-width:1.5}
 .chart .youtxt{font:700 13px "Arial Narrow",Arial,sans-serif;fill:var(--ink)}
 .chart .lbl{font:12px "Arial Narrow",Arial,sans-serif;fill:var(--muted)}
-footer{max-width:680px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:14px}
+.note{font-size:13px;color:var(--muted);margin:2px 0 14px}
+
+/* log table */
+.log{margin:18px 0 4px;border-top:2px solid var(--ink)}
+.logrow{display:grid;grid-template-columns:1.2fr 1fr auto;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line)}
+.logq{font:700 16px/1.25 "Arial Narrow",Arial,sans-serif;color:var(--navy)}
+.loga{font-size:16px;color:var(--ink);word-break:break-word}
+.loga.missed{color:var(--muted);font-style:italic}
+.logpts{font:800 20px/1 "Arial Narrow",Arial,sans-serif;color:var(--navy);text-align:right}
+.logpts small{display:block;font:600 12px/1.3 "Arial Narrow",Arial,sans-serif;color:var(--muted);letter-spacing:.04em}
+@media(max-width:560px){
+  .logrow{grid-template-columns:1fr auto;gap:4px 12px}
+  .logq{grid-column:1 / -1}
+  .bigscore{font-size:3.2rem}
+}
+
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+pre#shareText{white-space:pre-wrap;background:#fff;border:1px dashed var(--line);border-radius:3px;padding:10px 12px;font:15px/1.45 ui-monospace,Consolas,monospace;margin:12px 0 0}
+.next{margin:14px 0 0;font:600 14px/1.4 "Arial Narrow",Arial,sans-serif;color:var(--muted);letter-spacing:.02em}
+footer{color:var(--muted);font-size:14px;padding:6px 0 44px}
 a{color:var(--navy)}
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin:10px 0 0;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
 </style>
 </head>
 <body>
 <header>
-  <h1>Off the Top</h1>
-  <p>One prompt a day. Give the rarest correct answer you can.</p>
+  <div class="wrap">
+    <p class="kicker">A daily game</p>
+    <h1>Off the Top</h1>
+    <p>One prompt a day. Give the rarest correct answer you can.</p>
+  </div>
 </header>
-<main>
+<div class="wrap">
   <div id="game"></div>
   <div class="card" id="summary" hidden>
-    <div class="score" id="total"></div>
-    <p class="tier" id="streak"></p>
+    <div class="recap-top">
+      <div>
+        <div class="bigscore" id="total">0 <small>points</small></div>
+        <div class="bigtier" id="bigtier"></div>
+      </div>
+      <div class="next" id="next" style="margin:0"></div>
+    </div>
     <div class="rank" id="rank"></div>
     <svg class="chart" id="chart" viewBox="0 0 620 220" role="img" aria-label="How your score compares with other players"></svg>
-    <p class="tier" id="chartNote"></p>
+    <p class="note" id="chartNote"></p>
+    <div class="log" id="log"></div>
     <div class="bar">
-      <button class="share" id="shareBtn" type="button">Copy result</button>
+      <button class="gold" id="shareBtn" type="button">Copy result</button>
       <button class="ghost" id="revealBtn" type="button">Show all answers</button>
     </div>
     <pre id="shareText" hidden></pre>
   </div>
-  <p id="howto" class="tier">You get three guesses per question. Rare answers score more: 100 for fewer than 1% of players, then 80, 60, 40 and 20 for the obvious ones. New game at midnight, same for everyone.</p>
-</main>
-<footer>Off the Top · a demo build · answers are a fixed list, no account.</footer>
+  <div class="legend" id="legend" hidden>
+    <span><i style="background:var(--t100)"></i>Deep Cut 100</span>
+    <span><i style="background:var(--t80)"></i>Rare 80</span>
+    <span><i style="background:var(--t60)"></i>Uncommon 60</span>
+    <span><i style="background:var(--t40)"></i>Solid 40</span>
+    <span><i style="background:var(--t20)"></i>Everyday 20</span>
+    <span><i style="background:var(--miss)"></i>Miss 0</span>
+  </div>
+  <p class="tier" id="howto" style="margin:14px 0 0">Three guesses per question. Rarer answers score more. New game at midnight, same for everyone.</p>
+</div>
+<footer><div class="wrap">Off the Top · a demo build · no account needed.</div></footer>
 <script>
 (function () {
 'use strict';
@@ -145,13 +215,22 @@ function dayNumber() {
   return Math.floor((today - start) / 86400000);
 }
 function puzzleFor(day) { return PUZZLES[((day % PUZZLES.length) + PUZZLES.length) % PUZZLES.length]; }
-function emoji(points) {
-  if (points >= 100) return '\uD83D\uDFE9';
-  if (points >= 80) return '\uD83D\uDFE8';
-  if (points >= 60) return '\uD83D\uDFE7';
-  if (points >= 40) return '\uD83D\uDFE5';
-  if (points >= 20) return '\u2B1C';
-  return '\u2B1B';
+
+/* ---------- Tiers ---------- */
+function tierOf(points) {
+  if (points >= 100) return { name: 'Deep Cut', cls: 't100', emoji: '\uD83D\uDFE9' };
+  if (points >= 80)  return { name: 'Rare',     cls: 't80',  emoji: '\uD83D\uDFE8' };
+  if (points >= 60)  return { name: 'Uncommon', cls: 't60',  emoji: '\uD83D\uDFE7' };
+  if (points >= 40)  return { name: 'Solid',    cls: 't40',  emoji: '\uD83D\uDFE5' };
+  if (points >= 20)  return { name: 'Everyday', cls: 't20',  emoji: '\u2B1C' };
+  return { name: 'Miss', cls: 'miss', emoji: '\u2B1B' };
+}
+function overallTier(total) {
+  if (total >= 240) return { name: 'Trench',     color: 'var(--t100)' };
+  if (total >= 180) return { name: 'Deep water', color: 'var(--t80)' };
+  if (total >= 120) return { name: 'Mid-water',  color: 'var(--t60)' };
+  if (total >= 60)  return { name: 'Shallow',    color: 'var(--t40)' };
+  return { name: 'Surface', color: 'var(--t20)' };
 }
 
 var day = dayNumber();
@@ -167,16 +246,25 @@ try {
 } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
+/* ---------- Question cards ---------- */
 var game = $('#game');
 function render() {
   game.innerHTML = '';
   puzzle.questions.forEach(function (q, qi) {
     var card = document.createElement('div');
     card.className = 'card';
+
+    var head = document.createElement('div');
+    head.className = 'qhead';
+    var num = document.createElement('span');
+    num.className = 'qnum';
+    num.textContent = 'Q' + (qi + 1);
     var h = document.createElement('p');
     h.className = 'q';
-    h.textContent = (qi + 1) + '. ' + q.q;
-    card.appendChild(h);
+    h.textContent = q.q;
+    head.appendChild(num); head.appendChild(h);
+    card.appendChild(head);
+
     var sub = document.createElement('p');
     sub.className = 'tier';
     sub.textContent = state.done[qi] ? 'Scored ' + state.scores[qi] + ' points' : 'Three guesses';
@@ -195,6 +283,7 @@ function render() {
     var msg = document.createElement('p');
     msg.className = 'msg';
     card.appendChild(msg);
+
     var dots = document.createElement('p');
     dots.className = 'dots';
     dots.textContent = state.guesses[qi].map(function (g) { return g.points ? '\u2713' : '\u2717'; }).join(' ');
@@ -214,8 +303,9 @@ function render() {
       input.value = '';
       if (points) {
         state.done[qi] = true; state.scores[qi] = points;
+        var t = tierOf(points);
         msg.className = 'msg ok';
-        msg.textContent = points >= 80 ? 'On the list, and rare: ' + points + ' points.' : 'On the list: ' + points + ' points.';
+        msg.innerHTML = '<span class="chip ' + t.cls + '">' + t.name + '</span> ' + points + ' points';
       } else if (state.guesses[qi].length >= 3) {
         state.done[qi] = true; state.scores[qi] = 0;
         msg.className = 'msg bad';
@@ -245,13 +335,48 @@ function render() {
   if (allDone) {
     summary.hidden = false;
     var total = state.scores.reduce(function (a, b) { return a + b; }, 0);
-    $('#total').textContent = total + ' points';
-    $('#streak').textContent = 'Day ' + (day + 1) + ' \u00b7 streak ' + getStreak();
+    $('#total').innerHTML = total + ' <small>points</small>';
+    var ot = overallTier(total);
+    $('#bigtier').textContent = ot.name;
+    $('#bigtier').style.color = ot.color;
+    $('#next').textContent = 'Day ' + (day + 1) + ' \u00b7 streak ' + getStreak() + ' \u00b7 next in ' + countdown();
+    renderLog();
+    $('#legend').hidden = false;
     if (!state.submitted) { state.submitted = true; save(); submitScore(total); }
     drawRank(total);
   } else {
     summary.hidden = true;
   }
+}
+
+function renderLog() {
+  var log = $('#log');
+  log.innerHTML = '';
+  puzzle.questions.forEach(function (q, qi) {
+    var row = document.createElement('div');
+    row.className = 'logrow';
+    var t = tierOf(state.scores[qi]);
+    var last = state.guesses[qi].filter(function (g) { return g.points; })[0];
+    var qd = document.createElement('div');
+    qd.className = 'logq';
+    qd.textContent = q.q;
+    var ad = document.createElement('div');
+    ad.className = 'loga' + (last ? '' : ' missed');
+    ad.textContent = last ? last.raw : 'Missed';
+    var pd = document.createElement('div');
+    pd.className = 'logpts';
+    pd.innerHTML = state.scores[qi] + '<small>' + t.name + '</small>';
+    row.appendChild(qd); row.appendChild(ad); row.appendChild(pd);
+    log.appendChild(row);
+  });
+}
+
+function countdown() {
+  var now = new Date();
+  var mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+  var ms = mid - now;
+  var h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  return h + 'h ' + (m < 10 ? '0' : '') + m + 'm';
 }
 
 function getStreak() {
@@ -272,9 +397,7 @@ function bumpStreak() {
   } catch (e) {}
 }
 
-/* ---------- Shared score counter (10 buckets of 30 points) ----------
-   Uses counterapi.dev, a free no-key counter. If it is unreachable the chart
-   falls back to a built-in baseline distribution and says so. */
+/* ---------- Shared score counter ---------- */
 var BUCKETS = 10;
 var BASELINE = [6, 12, 20, 28, 30, 24, 16, 10, 6, 3];
 var NS = 'louise-off-the-top';
@@ -287,9 +410,7 @@ function getCount(b) {
     return Number(j.value || j.count || 0);
   });
 }
-function submitScore(score) {
-  fetch(counterUrl(bucketOf(score), true)).catch(function () {});
-}
+function submitScore(score) { fetch(counterUrl(bucketOf(score), true)).catch(function () {}); }
 var distCache = null;
 function getDist() {
   if (distCache) return Promise.resolve(distCache);
@@ -297,17 +418,13 @@ function getDist() {
   for (var b = 0; b < BUCKETS; b++) jobs.push(getCount(b).catch(function () { return 0; }));
   return Promise.all(jobs).then(function (arr) {
     var n = arr.reduce(function (a, c) { return a + c; }, 0);
-    if (n >= 5) { distCache = { counts: arr, real: true }; }
-    else { distCache = { counts: BASELINE.slice(), real: false }; }
+    distCache = n >= 5 ? { counts: arr, real: true } : { counts: BASELINE.slice(), real: false };
     return distCache;
   }).catch(function () {
     distCache = { counts: BASELINE.slice(), real: false };
     return distCache;
   });
 }
-
-/* Percentile: share of players whose total is below yours.
-   Players in the same 30-point bucket count as half below, half above. */
 function percentileOf(score, counts) {
   var b = bucketOf(score), below = 0, total = 0;
   for (var i = 0; i < counts.length; i++) {
@@ -337,20 +454,17 @@ function drawChart(total, counts) {
   var total_n = counts.reduce(function (a, c) { return a + c; }, 0) || 1;
   var cum = 0, pts = [], maxCount = Math.max.apply(null, counts);
   var out = '';
-  /* gridlines at 25/50/75/100% */
   [25, 50, 75, 100].forEach(function (p) {
     var y = T + ih - ih * p / 100;
     out += '<line class="grid" x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '"/>';
     out += '<text class="lbl" x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + p + '%</text>';
   });
-  /* bars: distribution of scores */
   var bw = iw / BUCKETS;
   counts.forEach(function (c, b) {
     var h = ih * 0.9 * (c / maxCount);
     var x = L + b * bw + bw * 0.18;
     out += '<rect class="bar" x="' + x.toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + h.toFixed(1) + '"/>';
   });
-  /* cumulative percentile curve */
   counts.forEach(function (c, b) {
     cum += c;
     var x = L + (b + 0.5) * bw;
@@ -358,14 +472,12 @@ function drawChart(total, counts) {
     pts.push(x.toFixed(1) + ',' + y.toFixed(1));
   });
   out += '<polyline class="curve" points="' + pts.join(' ') + '"/>';
-  /* axis and score ticks */
   out += '<line class="axis" x1="' + L + '" y1="' + (T + ih) + '" x2="' + (W - R) + '" y2="' + (T + ih) + '"/>';
   [0, 60, 120, 180, 240, 300].forEach(function (s) {
     var x = L + iw * (s / 300);
     out += '<text class="lbl" x="' + x.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">' + s + '</text>';
   });
   out += '<text class="lbl" x="' + (W / 2) + '" y="' + (H - 1) + '" text-anchor="middle">score</text>';
-  /* you marker */
   var pct = percentileOf(total, counts);
   var ux = L + iw * (total / 300);
   var uy = T + ih - ih * (pct / 100);
@@ -376,10 +488,12 @@ function drawChart(total, counts) {
   svg.innerHTML = out;
 }
 
+/* ---------- Share ---------- */
 function shareText() {
   var total = state.scores.reduce(function (a, b) { return a + b; }, 0);
-  var line = puzzle.questions.map(function (q, i) { return state.done[i] ? emoji(state.scores[i]) : '\u2B1B'; }).join('');
-  return 'Off the Top #' + (day + 1) + '\n' + line + '\n' + total + ' points';
+  var line = puzzle.questions.map(function (q, i) { return state.done[i] ? tierOf(state.scores[i]).emoji : '\u2B1B'; }).join('');
+  var ot = overallTier(total);
+  return 'Off the Top #' + (day + 1) + '\n' + line + '\n' + total + ' points \u00b7 ' + ot.name;
 }
 $('#shareBtn').addEventListener('click', function () {
   var text = shareText();
@@ -392,7 +506,7 @@ $('#shareBtn').addEventListener('click', function () {
 $('#revealBtn').addEventListener('click', function () {
   var lines = puzzle.questions.map(function (q, i) {
     var top = Object.keys(q.a).sort(function (x, y) { return q.a[y] - q.a[x]; }).slice(0, 6);
-    return (i + 1) + '. ' + top.join(', ') + ' \u2026';
+    return 'Q' + (i + 1) + '. ' + top.join(', ') + ' \u2026';
   });
   var pre = $('#shareText');
   pre.hidden = false;
