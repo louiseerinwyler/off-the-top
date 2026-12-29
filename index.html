@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Off the Top — a daily rare-answer game</title>
+<meta name="description" content="One prompt a day. Give the rarest correct answer you can. New game at midnight.">
+<style>
+:root{--bg:#f6f4ef;--card:#fffdf8;--ink:#1d1b17;--muted:#6b665c;--line:#ddd7c8;--navy:#1f3a5f;--gold:#c9922b;--green:#2c7a4d;--red:#b8352a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Georgia,"Times New Roman",serif}
+header{background:var(--navy);color:#fff;padding:26px 16px 22px;text-align:center}
+header h1{font:800 2.4rem/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.01em;margin:0 0 6px}
+header p{margin:0;color:#c9d6e8;font-size:15px}
+main{max-width:680px;margin:0 auto;padding:22px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 18px 16px;margin:16px 0}
+.q{font:700 1.25rem/1.25 "Arial Narrow",Arial,sans-serif;color:var(--navy);margin:0 0 4px}
+.tier{font-size:14px;color:var(--muted);margin:0 0 10px}
+form{display:flex;gap:8px}
+input[type=text]{flex:1;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:4px;background:#fff}
+input[type=text]:focus{outline:2px solid var(--navy);border-color:var(--navy)}
+button{font:700 15px/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.03em;background:var(--navy);color:#fff;border:0;border-radius:4px;padding:11px 16px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.ghost{background:transparent;color:var(--navy);border:1.5px solid var(--navy)}
+.msg{margin:10px 0 0;font-size:15px;min-height:1.4em}
+.msg.ok{color:var(--green);font-weight:700}
+.msg.bad{color:var(--red)}
+.msg.info{color:var(--muted)}
+.dots{letter-spacing:2px;color:var(--muted);font-size:14px;margin-top:8px}
+.score{font:800 1.6rem/1 "Arial Narrow",Arial,sans-serif;color:var(--navy)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.share{background:var(--gold);color:#1d1b17}
+pre#shareText{white-space:pre-wrap;background:#fff;border:1px dashed var(--line);border-radius:4px;padding:10px 12px;font:15px/1.45 ui-monospace,Consolas,monospace;margin:12px 0 0}
+footer{max-width:680px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:14px}
+a{color:var(--navy)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Off the Top</h1>
+  <p>One prompt a day. Give the rarest correct answer you can.</p>
+</header>
+<main>
+  <div class="card" id="game"></div>
+  <div class="card" id="summary" hidden>
+    <div class="score" id="total"></div>
+    <p class="tier" id="streak"></p>
+    <div class="bar">
+      <button class="share" id="shareBtn" type="button">Copy result</button>
+      <button class="ghost" id="revealBtn" type="button">Show all answers</button>
+    </div>
+    <pre id="shareText" hidden></pre>
+  </div>
+  <p id="howto" class="tier">You get three guesses per question. Rare answers score more: 100 for fewer than 1% of players, 80, 60, 40, 20 for the obvious ones. New game at midnight, same for everyone.</p>
+</main>
+<footer>Off the Top · a demo build · answers are a fixed list, no account, no server.</footer>
+<script>
+(function () {
+'use strict';
+
+/* ---------- Puzzle data ----------
+   Add a new object per day. Each question needs an id, text, and answers map.
+   Points: 100 = rare, 80 = uncommon, 60 = less common, 40 = common, 20 = obvious.
+   The game picks the puzzle by day number, so day 1 = the first object below. */
+var PUZZLES = [
+  {
+    id: 1,
+    questions: [
+      { q: "Name a country that borders France.", a: {
+        "andorra": 100, "monaco": 100, "luxembourg": 80, "belgium": 40, "switzerland": 40,
+        "germany": 40, "italy": 40, "spain": 30, "brazil": 100, "suriname": 100,
+        "netherlands": 60, "united kingdom": 60, "canada": 100 } },
+      { q: "Name a fruit that is red.", a: {
+        "cherry": 40, "strawberry": 20, "apple": 20, "raspberry": 40, "pomegranate": 60,
+        "watermelon": 40, "tomato": 60, "cranberry": 80, "blood orange": 100,
+        "redcurrant": 100, "lychee": 100, "pitaya": 100, "persimmon": 80 } },
+      { q: "Name a Pixar film.", a: {
+        "toy story": 20, "finding nemo": 20, "up": 40, "inside out": 40, "coco": 40,
+        "wall-e": 60, "ratatouille": 60, "brave": 60, "soul": 60, "luca": 60,
+        "onward": 80, "elemental": 80, "a bug's life": 80, "the good dinosaur": 100,
+        "turning red": 80, "monsters, inc.": 40 } }
+    ]
+  },
+  {
+    id: 2,
+    questions: [
+      { q: "Name a board game.", a: {
+        "chess": 20, "monopoly": 20, "scrabble": 40, "clue": 40, "catan": 60,
+        "sorry": 40, "risk": 60, "candy land": 80, "backgammon": 60, "go": 60,
+        "ticket to ride": 80, "azul": 100, "wingspan": 100, "twister": 80, "checkers": 40 } },
+      { q: "Name a language spoken in Africa.", a: {
+        "swahili": 40, "arabic": 40, "amharic": 60, "yoruba": 60, "zulu": 60,
+        "hausa": 60, "afrikaans": 60, "somali": 80, "twi": 100, "wolof": 80,
+        "shona": 80, "lingala": 100, "berber": 100, "kinyarwanda": 100, "english": 20 } },
+      { q: "Name something you find in a kitchen.", a: {
+        "stove": 20, "fridge": 20, "sink": 20, "knife": 40, "spatula": 60,
+        "blender": 60, "colander": 80, "kettle": 40, "ladle": 80, "trivet": 100,
+        "mortar and pestle": 100, "toaster": 40, "apron": 60, "mop": 60 } }
+    ]
+  },
+  {
+    id: 3,
+    questions: [
+      { q: "Name a sport played with a ball.", a: {
+        "soccer": 20, "basketball": 20, "tennis": 40, "baseball": 40, "cricket": 60,
+        "rugby": 60, "golf": 40, "volleyball": 60, "handball": 80, "polo": 80,
+        "bowling": 60, "netball": 80, "pickleball": 60, "sepak takraw": 100, "squash": 80 } },
+      { q: "Name a city in the United States.", a: {
+        "new york": 20, "los angeles": 20, "chicago": 40, "miami": 40, "seattle": 60,
+        "boston": 60, "denver": 60, "austin": 60, "phoenix": 60, "boise": 80,
+        "pittsburgh": 80, "buffalo": 80, "marfa": 100, "fargo": 80, "ann arbor": 100 } },
+      { q: "Name a movie that won Best Picture.", a: {
+        "titanic": 40, "the godfather": 40, "parasite": 60, "gladiator": 60, "oppenheimer": 60,
+        "the departed": 80, "moonlight": 80, "birdman": 80, "slumdog millionaire": 80,
+        "nomadland": 80, "everything everywhere all at once": 80, "the artist": 100,
+        "coda": 100, "amadeus": 80, "ben-hur": 80 } }
+    ]
+  }
+];
+
+/* ---------- Helpers ---------- */
+function $(s, c) { return (c || document).querySelector(s); }
+function $$(s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); }
+
+function norm(s) {
+  return String(s).toLowerCase().trim()
+    .replace(/[^a-z0-9\s'-]/g, '')
+    .replace(/^the\s+/, '')
+    .replace(/\s+/g, ' ');
+}
+
+/* Day number since 2026-01-01 (local midnight) */
+function dayNumber() {
+  var now = new Date();
+  var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  var start = Date.UTC(2026, 0, 1);
+  return Math.floor((today - start) / 86400000);
+}
+
+function puzzleFor(day) {
+  return PUZZLES[((day % PUZZLES.length) + PUZZLES.length) % PUZZLES.length];
+}
+
+/* Points -> emoji for the share grid */
+function emoji(points) {
+  if (points >= 100) return '\uD83D\uDFE9';   /* green */
+  if (points >= 80) return '\uD83D\uDFE8';    /* yellow */
+  if (points >= 60) return '\uD83D\uDFE7';    /* orange */
+  if (points >= 40) return '\uD83D\uDFE5';    /* red */
+  if (points >= 20) return '\u2B1C';          /* white */
+  return '\u2B1B';                            /* black: missed */
+}
+
+/* ---------- Game state ---------- */
+var day = dayNumber();
+var puzzle = puzzleFor(day);
+var KEY = 'offthetop-' + day;
+var state = { guesses: [], done: [], scores: [] };
+for (var i = 0; i < puzzle.questions.length; i++) {
+  state.guesses.push([]); state.done.push(false); state.scores.push(0);
+}
+try {
+  var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (saved && saved.guesses && saved.guesses.length === state.guesses.length) state = saved;
+} catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+/* ---------- Render ---------- */
+var game = $('#game');
+function render() {
+  game.innerHTML = '';
+  puzzle.questions.forEach(function (q, qi) {
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var h = document.createElement('p');
+    h.className = 'q';
+    h.textContent = (qi + 1) + '. ' + q.q;
+    card.appendChild(h);
+
+    var sub = document.createElement('p');
+    sub.className = 'tier';
+    sub.textContent = state.done[qi] ? 'Scored ' + state.scores[qi] + ' points' : 'Three guesses';
+    card.appendChild(sub);
+
+    var form = document.createElement('form');
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Your answer';
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', 'Answer for question ' + (qi + 1));
+    input.disabled = state.done[qi];
+    var btn = document.createElement('button');
+    btn.type = 'submit';
+    btn.textContent = 'Guess';
+    btn.disabled = state.done[qi];
+    form.appendChild(input); form.appendChild(btn);
+    card.appendChild(form);
+
+    var msg = document.createElement('p');
+    msg.className = 'msg';
+    card.appendChild(msg);
+
+    var dots = document.createElement('p');
+    dots.className = 'dots';
+    dots.textContent = state.guesses[qi].map(function (g) {
+      return g.points ? '\u2713' : '\u2717';
+    }).join(' ');
+    card.appendChild(dots);
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (state.done[qi]) return;
+      var raw = input.value;
+      var key = norm(raw);
+      if (!key) { input.focus(); return; }
+      if (state.guesses[qi].some(function (g) { return g.key === key; })) {
+        msg.className = 'msg info'; msg.textContent = 'You already guessed that.';
+        return;
+      }
+      var points = q.a[key] || 0;
+      state.guesses[qi].push({ key: key, raw: raw, points: points });
+      input.value = '';
+      if (points) {
+        state.done[qi] = true;
+        state.scores[qi] = points;
+        msg.className = 'msg ok';
+        msg.textContent = points >= 80 ? 'On the list, and rare: ' + points + ' points.'
+          : 'On the list: ' + points + ' points.';
+      } else if (state.guesses[qi].length >= 3) {
+        state.done[qi] = true;
+        state.scores[qi] = 0;
+        msg.className = 'msg bad';
+        msg.textContent = 'Out of guesses. The list was not in your favour.';
+      } else {
+        msg.className = 'msg bad';
+        msg.textContent = 'Not on the list. ' + (3 - state.guesses[qi].length) + ' guesses left.';
+      }
+      save();
+      var focus = qi;
+      render();
+      if (!state.done[focus]) {
+        var inputs = $$('input[type=text]', game);
+        if (inputs[focus]) inputs[focus].focus();
+      }
+    });
+
+    if (state.guesses[qi].length && !state.done[qi]) {
+      msg.className = 'msg bad';
+      msg.textContent = 'Not on the list. ' + (3 - state.guesses[qi].length) + ' guesses left.';
+    }
+    game.appendChild(card);
+  });
+
+  var allDone = state.done.every(Boolean);
+  var summary = $('#summary');
+  if (allDone) {
+    summary.hidden = false;
+    var total = state.scores.reduce(function (a, b) { return a + b; }, 0);
+    $('#total').textContent = total + ' points';
+    var streak = getStreak();
+    $('#streak').textContent = 'Day ' + (day + 1) + ' · streak ' + streak;
+  } else {
+    summary.hidden = true;
+  }
+}
+
+/* ---------- Streak ---------- */
+function getStreak() {
+  try {
+    var s = JSON.parse(localStorage.getItem('offthetop-streak') || '{"last":null,"n":0}');
+    if (s.last === day) return s.n;
+    if (s.last === day - 1) return s.n + 1;
+    return 0;
+  } catch (e) { return 0; }
+}
+function bumpStreak() {
+  try {
+    var s = JSON.parse(localStorage.getItem('offthetop-streak') || '{"last":null,"n":0}');
+    if (s.last === day) return;
+    s.n = (s.last === day - 1) ? s.n + 1 : 1;
+    s.last = day;
+    localStorage.setItem('offthetop-streak', JSON.stringify(s));
+  } catch (e) {}
+}
+
+/* ---------- Share ---------- */
+function shareText() {
+  var total = state.scores.reduce(function (a, b) { return a + b; }, 0);
+  var line = puzzle.questions.map(function (q, i) {
+    return state.done[i] ? emoji(state.scores[i]) : '\u2B1B';
+  }).join('');
+  return 'Off the Top #' + (day + 1) + '\n' + line + '\n' + total + ' points';
+}
+
+$('#shareBtn').addEventListener('click', function () {
+  var text = shareText();
+  var pre = $('#shareText');
+  pre.hidden = false;
+  pre.textContent = text;
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () {}, function () {});
+  bumpStreak();
+});
+
+$('#revealBtn').addEventListener('click', function () {
+  var lines = puzzle.questions.map(function (q, i) {
+    var top = Object.keys(q.a).sort(function (x, y) { return q.a[y] - q.a[x]; }).slice(0, 6);
+    return (i + 1) + '. ' + top.join(', ') + ' \u2026';
+  });
+  var pre = $('#shareText');
+  pre.hidden = false;
+  pre.textContent = lines.join('\n');
+});
+
+render();
+})();
+</script>
+</body>
+</html>
